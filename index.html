@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CosmoART clicker🪐</title>
+    <style>
+        :root {
+            --bg-dark: #050510;
+            --panel-bg: rgba(20, 20, 35, 0.9);
+            --accent: #00f2ff;
+            --gold: #ffd700;
+            --text-main: #ffffff;
+            --text-sec: #a0a0b0;
+            --fire: #ff4500;
+            --energy: #2ecc71;
+            --common: #95a5a6;
+            --rare: #3498db;
+            --epic: #9b59b6;
+            --legendary: #f39c12;
+            --mythic: #e74c3c;
+            --card-bg: rgba(30, 30, 50, 0.8);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --glow-accent: 0 0 20px rgba(0, 242, 255, 0.3);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0;
+            background-color: var(--bg-dark);
+            background-image:
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 3px),
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 2px),
+                radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 3px);
+            background-size: 550px 550px, 350px 350px, 250px 250px;
+            background-position: 0 0, 40px 60px, 130px 270px;
+            color: var(--text-main);
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* === HEADER === */
+        header {
+            padding: 12px 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(180deg, rgba(0,0,0,0.9) 0%, transparent 100%);
+            z-index: 10;
+            backdrop-filter: blur(5px);
+        }
+
+        .profile-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: linear-gradient(135deg, rgba(0,242,255,0.15), rgba(20,20,35,0.8));
+            padding: 6px 12px;
+            border-radius: 50px;
+            border: 1px solid rgba(0, 242, 255, 0.3);
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: var(--glow-accent);
+        }
+        .profile-section:hover { transform: scale(1.02); box-shadow: 0 0 30px rgba(0, 242, 255, 0.5); }
+
+        .avatar-container { position: relative; width: 36px; height: 36px; }
+        .avatar {
+            width: 100%; height: 100%;
+            background: linear-gradient(135deg, #2c3e50, #1a1a2e);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 18px;
+            border: 2px solid var(--accent);
+            overflow: hidden;
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.4);
+        }
+        .fire-badge {
+            position: absolute; bottom: -3px; right: -3px;
+            font-size: 18px;
+            filter: drop-shadow(0 0 8px var(--fire));
+            animation: burn 0.4s infinite alternate;
+            display: none;
+        }
+        @keyframes burn {
+            from { transform: scale(1); opacity: 0.9; }
+            to { transform: scale(1.25); opacity: 1; filter: drop-shadow(0 0 15px var(--fire)); }
+        }
+        .level-badge {
+            position: absolute; top: -6px; right: -6px;
+            background: linear-gradient(135deg, var(--accent), #00a8cc);
+            color: #000; font-size: 9px; font-weight: 800;
+            padding: 2px 7px; border-radius: 12px;
+            box-shadow: 0 0 12px var(--accent);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%,100%{box-shadow:0 0 12px var(--accent)}50%{box-shadow:0 0 25px var(--accent)} }
+
+        .user-info { display: flex; flex-direction: column; }
+        .username { font-weight: 700; font-size: 14px; color: var(--text-main); }
+        .user-rank { font-size: 10px; color: var(--text-sec); text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .stats-display {
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+        }
+        .score-row { display: flex; align-items: center; gap: 5px; }
+        .score-big {
+            font-size: 19px; font-weight: 800; color: var(--gold);
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+        }
+        .diamond-icon { font-size: 17px; animation: diamondShine 2.5s infinite; }
+        @keyframes diamondShine { 0%,100%{opacity:1}50%{opacity:0.7;transform:scale(1.1)} }
+
+        .energy-display {
+            font-size: 12px; color: var(--energy);
+            display: flex; align-items: center; gap: 3px;
+            font-weight: 500;
+        }
+        .planet-name {
+            font-size: 11px; color: var(--accent);
+            text-transform: uppercase; letter-spacing: 1.5px;
+            font-weight: 600;
+        }
+
+        /* === PLANET SWIPE AREA === */
+        #game-area {
+            flex-grow: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1200px;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        .planet-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 45px; height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(0,242,255,0.2), rgba(20,20,35,0.9));
+            border: 2px solid var(--accent);
+            color: var(--accent);
+            font-size: 20px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            z-index: 20;
+            transition: 0.2s;
+            box-shadow: var(--glow-accent);
+            user-select: none;
+        }
+        .planet-nav:hover {
+            background: linear-gradient(135deg, rgba(0,242,255,0.4), rgba(30,30,50,0.95));
+            transform: translateY(-50%) scale(1.1);
+        }
+        .planet-nav:active { transform: translateY(-50%) scale(0.95); }
+        .planet-nav.left { left: 15px; }
+        .planet-nav.right { right: 15px; }
+        .planet-nav.disabled {
+            opacity: 0.3; cursor: not-allowed;
+            border-color: rgba(255,255,255,0.2);
+            box-shadow: none;
+        }
+        .planet-nav.disabled:hover { transform: translateY(-50%) scale(1); }
+
+        #planet-wrapper {
+            position: relative;
+            width: 220px; height: 220px;
+            cursor: pointer;
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 5;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #planet-wrapper:active { transform: scale(0.93); }
+        #planet-wrapper.slide-left { animation: slideLeft 0.4s ease-out; }
+        #planet-wrapper.slide-right { animation: slideRight 0.4s ease-out; }
+
+        @keyframes slideLeft {
+            0% { transform: translateX(0) scale(1); }
+            50% { transform: translateX(-30px) scale(0.95); opacity: 0.7; }
+            100% { transform: translateX(0) scale(1); opacity: 1; }
+        }
+        @keyframes slideRight {
+            0% { transform: translateX(0) scale(1); }
+            50% { transform: translateX(30px) scale(0.95); opacity: 0.7; }
+            100% { transform: translateX(0) scale(1); opacity: 1; }
+        }
+
+        #planet {
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #aaa, #333);
+            box-shadow:
+                inset -25px -25px 60px rgba(0,0,0,0.9),
+                0 0 40px rgba(255,255,255,0.15),
+                0 0 80px rgba(0, 242, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+            transition: background 0.6s ease, box-shadow 0.3s;
+            pointer-events: none;
+        }
+        #planet::after {
+            content: '';
+            position: absolute;
+            top: 10%; left: 15%;
+            width: 40%; height: 30%;
+            background: radial-gradient(ellipse, rgba(255,255,255,0.3), transparent 70%);
+            border-radius: 50%;
+            filter: blur(5px);
+        }
+
+        .planet-ring {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotateX(70deg) rotateZ(15deg);
+            width: 360px; height: 360px;
+            border-radius: 50%;
+            border: 18px solid rgba(210, 190, 160, 0.5);
+            border-top-color: transparent; border-bottom-color: transparent;
+            pointer-events: none; display: none; z-index: 4;
+            filter: blur(1px);
+            box-shadow: 0 0 30px rgba(210, 190, 160, 0.3);
+            animation: ringRotate 20s linear infinite;
+        }
+        @keyframes ringRotate { from { transform: translate(-50%, -50%) rotateX(70deg) rotateZ(0deg); } to { transform: translate(-50%, -50%) rotateX(70deg) rotateZ(360deg); } }
+
+        .planet-locked-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            border-radius: 50%;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            z-index: 10;
+            text-align: center;
+            padding: 15px;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .planet-locked-overlay.active { opacity: 1; pointer-events: auto; }
+        .lock-icon { font-size: 32px; margin-bottom: 8px; animation: lockPulse 1.5s infinite; }
+        @keyframes lockPulse { 0%,100%{transform:scale(1)}50%{transform:scale(1.1)} }
+        .lock-text { font-size: 11px; color: var(--text-sec); line-height: 1.4; }
+        .lock-requirement {
+            font-size: 13px; color: var(--accent);
+            font-weight: 600; margin-top: 5px;
+            background: rgba(0,242,255,0.15);
+            padding: 4px 12px; border-radius: 20px;
+            border: 1px solid rgba(0,242,255,0.3);
+        }
+
+        .floating-text {
+            position: absolute; color: #fff; font-weight: 900;
+            font-size: 26px; pointer-events: none;
+            animation: floatUp 0.8s ease-out forwards;
+            text-shadow: 0 0 12px var(--accent);
+            z-index: 100;
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-100px) scale(1.6); }
+        }
+
+        /* === BOTTOM PANEL === */
+        #bottom-panel {
+            height: 48%;
+            background: var(--panel-bg);
+            backdrop-filter: blur(15px);
+            border-top: 1px solid rgba(255,255,255,0.15);
+            display: flex; flex-direction: column;
+            border-radius: 24px 24px 0 0;
+            box-shadow: 0 -15px 50px rgba(0,0,0,0.6);
+        }
+
+        .tabs {
+            display: flex; padding: 12px 15px 0;
+            gap: 8px; overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .tabs::-webkit-scrollbar { display: none; }
+
+        .tab-btn {
+            background: transparent; border: none;
+            color: var(--text-sec); font-size: 13px;
+            font-weight: 600; padding: 10px 14px;
+            cursor: pointer; position: relative;
+            transition: 0.25s; white-space: nowrap;
+            border-radius: 12px 12px 0 0;
+        }
+        .tab-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.08); }
+        .tab-btn.active {
+            color: var(--accent);
+            background: linear-gradient(180deg, rgba(0,242,255,0.2), transparent);
+            box-shadow: inset 0 2px 0 var(--accent);
+        }
+
+        .tab-content {
+            flex-grow: 1; overflow-y: auto;
+            padding: 15px; display: none;
+            scrollbar-width: thin; scrollbar-color: var(--accent) transparent;
+        }
+        .tab-content::-webkit-scrollbar { width: 4px; }
+        .tab-content::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 2px; }
+        .tab-content.active { display: block; animation: fadeIn 0.35s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        .section-title {
+            font-size: 15px; font-weight: 700; color: var(--accent);
+            margin: 5px 0 12px; padding-bottom: 10px;
+            border-bottom: 1px solid rgba(0,242,255,0.3);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .section-title::before {
+            content: ''; width: 3px; height: 16px;
+            background: var(--accent); border-radius: 2px;
+            box-shadow: 0 0 10px var(--accent);
+        }
+        .promo-title { color: var(--energy); border-bottom-color: rgba(46,204,113,0.4); }
+        .promo-title::before { background: var(--energy); box-shadow: 0 0 10px var(--energy); }
+
+        /* === COOL CARD DESIGN === */
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .upgrade-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 14px 12px;
+            cursor: pointer;
+            transition: 0.25s;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+        .upgrade-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0;
+            height: 3px; background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .upgrade-card:hover {
+            background: rgba(40, 40, 65, 0.9);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 242, 255, 0.25);
+            border-color: rgba(0, 242, 255, 0.4);
+        }
+        .upgrade-card:hover::before { opacity: 1; }
+        .upgrade-card:active { transform: translateY(-1px) scale(0.99); }
+        .upgrade-card.locked {
+            opacity: 0.6; filter: grayscale(0.3);
+            cursor: not-allowed; transform: none !important;
+        }
+        .upgrade-card.locked:hover { box-shadow: none; border-color: var(--card-border); }
+        /* Style for MAX level items */
+        .upgrade-card.max-level {
+            border-color: var(--gold);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.2);
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.1), rgba(30, 30, 50, 0.9));
+        }
+        .upgrade-card.max-level .card-cost {
+            color: var(--gold);
+            text-shadow: 0 0 10px var(--gold);
+        }
+
+        .card-icon {
+            font-size: 32px; margin-bottom: 6px;
+            filter: drop-shadow(0 3px 8px rgba(0,0,0,0.4));
+            transition: transform 0.2s;
+        }
+        .upgrade-card:hover .card-icon { transform: scale(1.15) rotate(5deg); }
+
+        .card-name {
+            font-weight: 700; font-size: 13px;
+            margin-bottom: 4px; color: var(--text-main);
+        }
+        .card-cost {
+            color: var(--gold); font-size: 13px;
+            font-weight: 700; margin: 2px 0;
+            text-shadow: 0 0 8px rgba(255, 215, 0, 0.4);
+        }
+        .card-level {
+            font-size: 10px; color: var(--text-sec);
+            background: rgba(255,255,255,0.08);
+            padding: 3px 10px; border-radius: 10px;
+            margin-top: 6px;
+        }
+        .card-bonus {
+            font-size: 11px; color: var(--accent);
+            font-weight: 600; margin-top: 4px;
+        }
+
+        /* === PICKAXE CARDS WITH RARITY === */
+        .pickaxe-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 14px 12px;
+            cursor: pointer;
+            transition: 0.25s;
+            position: relative;
+            overflow: hidden;
+            display: flex; flex-direction: column;
+            align-items: center; text-align: center;
+            border: 2px solid transparent;
+        }
+        .pickaxe-card::before {
+            content: ''; position: absolute; inset: 0;
+            border-radius: 14px; padding: 2px;
+            background: linear-gradient(135deg, var(--rarity-color), transparent 60%);
+            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            -webkit-mask-composite: xor; mask-composite: exclude;
+            pointer-events: none; opacity: 0.7;
+        }
+        .pickaxe-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--rarity-glow);
+        }
+        .pickaxe-card:active { transform: translateY(-1px); }
+        .pickaxe-card.locked { opacity: 0.55; cursor: not-allowed; filter: grayscale(0.2); }
+        .pickaxe-card.locked:hover { transform: none; box-shadow: none; }
+
+        .rarity-common { --rarity-color: var(--common); --rarity-glow: 0 0 15px rgba(149,165,166,0.3); }
+        .rarity-rare { --rarity-color: var(--rare); --rarity-glow: 0 0 20px rgba(52,152,219,0.45); }
+        .rarity-epic { --rarity-color: var(--epic); --rarity-glow: 0 0 25px rgba(155,89,182,0.55); }
+        .rarity-legendary { --rarity-color: var(--legendary); --rarity-glow: 0 0 30px rgba(243,156,18,0.65); }
+        .rarity-mythic { --rarity-color: var(--mythic); --rarity-glow: 0 0 35px rgba(231,76,60,0.75); animation: mythicGlow 2s infinite alternate; }
+        @keyframes mythicGlow { from { box-shadow: 0 0 30px rgba(231,76,60,0.5); } to { box-shadow: 0 0 50px rgba(231,76,60,0.9); } }
+
+        .rarity-badge {
+            position: absolute; top: 8px; right: 8px;
+            font-size: 9px; font-weight: 800;
+            padding: 2px 8px; border-radius: 8px;
+            background: var(--rarity-color);
+            color: #000; text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 0 10px var(--rarity-color);
+        }
+
+        /* === DIAMOND PACKAGES === */
+        .diamond-package {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.15), rgba(25,25,45,0.95));
+            border: 2px solid var(--gold);
+            border-radius: 18px; padding: 16px;
+            margin-bottom: 12px; cursor: pointer;
+            transition: 0.3s; position: relative;
+            overflow: hidden;
+        }
+        .diamond-package::before {
+            content: ''; position: absolute; top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+            transition: left 0.5s;
+        }
+        .diamond-package:hover::before { left: 100%; }
+        .diamond-package:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+            border-color: rgba(255, 215, 0, 0.7);
+        }
+        .package-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 8px;
+        }
+        .package-amount {
+            font-size: 24px; font-weight: 800; color: var(--gold);
+            text-shadow: 0 0 12px rgba(255, 215, 0, 0.6);
+        }
+        .best-deal {
+            background: linear-gradient(135deg, var(--fire), #ff6b35);
+            color: white; font-size: 9px; font-weight: 800;
+            padding: 4px 10px; border-radius: 20px;
+            animation: pulse 1.5s infinite;
+            box-shadow: 0 0 15px rgba(255,69,0,0.5);
+        }
+        .package-price {
+            font-size: 20px; font-weight: 800; color: var(--gold);
+            margin: 5px 0;
+        }
+        .package-rub { font-size: 15px; color: var(--text-sec); }
+        .package-desc { font-size: 11px; color: #aaa; margin-top: 6px; }
+
+        /* === PROMO SECTION === */
+        .promo-section {
+            background: linear-gradient(135deg, rgba(46,204,113,0.15), rgba(25,25,45,0.9));
+            border: 1px solid rgba(46,204,113,0.3);
+            border-radius: 16px; padding: 16px;
+            margin-bottom: 15px;
+        }
+        .promo-input-group { display: flex; gap: 8px; margin-bottom: 10px; }
+        .promo-input {
+            flex: 1; padding: 11px 14px;
+            background: rgba(0,0,0,0.35);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white; border-radius: 10px;
+            font-size: 14px; text-align: center;
+            transition: 0.2s;
+        }
+        .promo-input:focus {
+            outline: none; border-color: var(--energy);
+            box-shadow: 0 0 15px rgba(46,204,113,0.3);
+        }
+        .promo-btn {
+            background: linear-gradient(135deg, var(--energy), #27ae60);
+            color: white; border: none; padding: 11px 18px;
+            border-radius: 10px; font-weight: 700;
+            cursor: pointer; transition: 0.2s;
+            box-shadow: 0 4px 15px rgba(46,204,113,0.3);
+        }
+        .promo-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(46,204,113,0.5);
+        }
+        .promo-btn:active { transform: translateY(0); }
+        .promo-message {
+            font-size: 12px; padding: 10px; border-radius: 10px;
+            text-align: center; display: none; margin-top: 8px;
+        }
+        .promo-success {
+            background: rgba(46,204,113,0.25);
+            color: #2ecc71; border: 1px solid rgba(46,204,113,0.4);
+        }
+        .promo-error {
+            background: rgba(231,76,60,0.25);
+            color: #e74c3c; border: 1px solid rgba(231,76,60,0.4);
+        }
+        .promo-hint {
+            font-size: 11px; color: #888; line-height: 1.5;
+            text-align: center; margin-top: 12px;
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px dashed rgba(255,255,255,0.1);
+        }
+        .promo-hint a {
+            color: var(--accent); text-decoration: none;
+            font-weight: 600;
+        }
+
+        /* === PROFILE CARD === */
+        .profile-card {
+            background: linear-gradient(135deg, rgba(0,242,255,0.12), rgba(25,25,45,0.95));
+            border-radius: 20px; padding: 20px;
+            text-align: center; border: 1px solid rgba(0,242,255,0.25);
+            box-shadow: var(--glow-accent);
+        }
+        .profile-big-avatar {
+            width: 90px; height: 90px;
+            background: linear-gradient(135deg, #1a1a2e, #2c3e50);
+            border-radius: 50%; margin: 0 auto 15px;
+            border: 4px solid var(--accent);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 36px; position: relative;
+            box-shadow: 0 0 30px rgba(0,242,255,0.35);
+        }
+        .profile-fire {
+            position: absolute; bottom: -5px; right: -5px;
+            font-size: 34px; animation: burn 0.4s infinite alternate;
+            filter: drop-shadow(0 0 10px var(--fire));
+        }
+        #profile-name { margin: 0; font-size: 20px; font-weight: 700; }
+        #profile-rank {
+            color: var(--accent); font-size: 14px;
+            margin: 8px 0 18px; font-weight: 600;
+        }
+
+        /* === LEVEL PROGRESS BAR === */
+        .level-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 14px; padding: 14px;
+            margin: 15px 0;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .level-header {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 10px;
+            font-size: 13px;
+        }
+        .level-current { font-weight: 700; color: var(--accent); }
+        .level-next { color: var(--text-sec); }
+
+        .progress-track {
+            height: 10px; background: rgba(255,255,255,0.1);
+            border-radius: 10px; overflow: hidden;
+            position: relative;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), #00a8cc);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 15px rgba(0,242,255,0.5);
+            position: relative;
+        }
+        .progress-fill::after {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            animation: shimmer 2s infinite;
+        }
+        @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+        .stat-row {
+            display: flex; justify-content: space-between;
+            margin-top: 12px; padding-top: 12px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 13px;
+        }
+        .stat-val { color: var(--accent); font-weight: 700; }
+
+        .legend-hint {
+            margin-top: 20px; font-size: 11px; color: #777;
+            line-height: 1.5; padding: 12px;
+            background: rgba(255,69,0,0.1);
+            border-radius: 10px; border: 1px solid rgba(255,69,0,0.2);
+        }
+        .legend-hint strong { color: var(--fire); }
+
+        /* === MODALS === */
+        #name-modal, #telegram-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.92); z-index: 100;
+            display: none; align-items: center; justify-content: center;
+            backdrop-filter: blur(8px);
+            animation: modalFadeIn 0.3s;
+        }
+        @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e, #15152a);
+            padding: 28px; border-radius: 24px;
+            text-align: center; border: 2px solid var(--accent);
+            width: 88%; max-width: 340px;
+            box-shadow: 0 0 50px rgba(0,242,255,0.35);
+            position: relative;
+        }
+        .modal-content.diamond {
+            border-color: var(--gold);
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.45);
+        }
+        .modal-close {
+            position: absolute; top: 14px; right: 18px;
+            font-size: 26px; cursor: pointer;
+            color: var(--text-sec); transition: 0.2s;
+            width: 30px; height: 30px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 50%;
+        }
+        .modal-close:hover {
+            color: var(--text-main);
+            background: rgba(255,255,255,0.1);
+        }
+
+        .modal-title {
+            color: var(--accent); margin: 0 0 8px;
+            font-size: 22px; font-weight: 700;
+        }
+        .modal-content.diamond .modal-title { color: var(--gold); }
+
+        .modal-desc { color: #aaa; font-size: 14px; margin: 12px 0; }
+
+        .modal-input {
+            width: 100%; padding: 12px 16px; margin: 18px 0;
+            background: rgba(0,0,0,0.4);
+            border: 2px solid rgba(255,255,255,0.2);
+            color: white; border-radius: 12px;
+            text-align: center; font-size: 16px; font-weight: 500;
+            transition: 0.2s;
+        }
+        .modal-input:focus {
+            outline: none; border-color: var(--accent);
+            box-shadow: 0 0 20px rgba(0,242,255,0.3);
+        }
+
+        .modal-btn {
+            background: linear-gradient(135deg, var(--accent), #00c4d4);
+            color: #000; border: none; padding: 14px 24px;
+            border-radius: 14px; font-weight: 800;
+            cursor: pointer; width: 100%; margin-top: 8px;
+            transition: 0.25s; font-size: 15px;
+            box-shadow: 0 5px 25px rgba(0,242,255,0.4);
+        }
+        .modal-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 35px rgba(0,242,255,0.6);
+        }
+        .modal-btn:active { transform: translateY(0); }
+        .modal-btn.diamond {
+            background: linear-gradient(135deg, var(--gold), #b8860b);
+            color: #000; box-shadow: 0 5px 25px rgba(255, 215, 0, 0.45);
+        }
+        .modal-btn.diamond:hover {
+            box-shadow: 0 8px 35px rgba(255, 215, 0, 0.7);
+        }
+
+        .tg-link {
+            color: var(--accent); font-weight: 800;
+            text-decoration: none; display: block;
+            margin: 15px 0 10px; font-size: 20px;
+            padding: 8px; border-radius: 10px;
+            background: rgba(0,242,255,0.1);
+            transition: 0.2s;
+        }
+        .tg-link:hover {
+            background: rgba(0,242,255,0.25);
+            text-shadow: 0 0 15px var(--accent);
+        }
+
+        .modal-note {
+            color: #777; font-size: 11px; margin-top: 18px;
+            line-height: 1.4;
+        }
+
+        /* === ENERGY LOW ANIMATION === */
+        .energy-low {
+            animation: energyShake 0.4s ease-in-out;
+            color: #e74c3c !important;
+            text-shadow: 0 0 10px rgba(231,76,60,0.6);
+        }
+        @keyframes energyShake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-4px); }
+            40%, 80% { transform: translateX(4px); }
+        }
+
+        /* === PLANET INDICATORS === */
+        .planet-indicators {
+            position: absolute; bottom: 15px; left: 50%;
+            transform: translateX(-50%);
+            display: flex; gap: 6px; z-index: 15;
+        }
+        .planet-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            transition: 0.3s; cursor: pointer;
+        }
+        .planet-dot.active {
+            background: var(--accent);
+            box-shadow: 0 0 12px var(--accent);
+            transform: scale(1.3);
+        }
+        .planet-dot.unlocked { background: rgba(0,242,255,0.6); }
+        .planet-dot:hover { transform: scale(1.2); }
+
+    </style>
+</head>
+<body>
+
+    <!-- Name Modal -->
+    <div id="name-modal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeNameModal()">&times;</span>
+            <h2 class="modal-title">🚀 Пилот, представьтесь!</h2>
+            <p class="modal-desc">Введите имя для профиля миссии</p>
+            <input type="text" id="username-input" class="modal-input" placeholder="Например: Commander" maxlength="12">
+            <button class="modal-btn" onclick="saveName()">НАЧАТЬ МИССИЮ</button>
+        </div>
+    </div>
+
+    <!-- Telegram Modal -->
+    <div id="telegram-modal">
+        <div class="modal-content diamond">
+            <span class="modal-close" onclick="closeTelegramModal()">&times;</span>
+            <h2 class="modal-title">💎 Покупка Алмазов</h2>
+            <p class="modal-desc">Для покупки алмазов напишите в Telegram:</p>
+            <a href="https://t.me/artemchikdsgn" target="_blank" class="tg-link">@artemchikdsgn</a>
+            <p style="color:#999; font-size:12px; margin:12px 0 5px;">
+                Укажите товар: <strong id="tg-package-name" style="color:var(--gold)">Пакет алмазов</strong>
+            </p>
+            <p style="color:var(--gold); font-size:18px; font-weight:800; margin:10px 0;" id="tg-package-price"></p>
+            <p class="modal-note">⚠️ После оплаты алмазы будут зачислены на баланс мгновенно</p>
+            <button class="modal-btn diamond" onclick="closeTelegramModal()">ПОНЯТНО, ПЕРЕХОЖУ</button>
+        </div>
+    </div>
+
+    <header>
+        <div class="profile-section" onclick="switchTab('profile')">
+            <div class="avatar-container">
+                <div class="avatar" id="header-avatar">👨‍🚀</div>
+                <div class="level-badge" id="header-lvl">1</div>
+                <div class="fire-badge" id="header-fire">🔥</div>
+            </div>
+            <div class="user-info">
+                <span class="username" id="header-name">Пилот</span>
+                <span class="user-rank" id="header-rank">Новичок</span>
+            </div>
+        </div>
+        <div class="stats-display">
+            <div class="score-row">
+                <span class="diamond-icon">💎</span>
+                <span class="score-big" id="score-display">0</span>
+            </div>
+            <div class="energy-display">
+                ⚡ <span id="energy-display">50000</span>/50k
+            </div>
+            <div class="planet-name" id="planet-label">Меркурий</div>
+        </div>
+    </header>
+
+    <div id="game-area">
+        <!-- Planet Navigation -->
+        <div class="planet-nav left" id="planet-prev" onclick="changePlanet(-1)">◀</div>
+
+        <!-- Wrapper with click event -->
+        <div id="planet-wrapper" onclick="handlePlanetClick(event)">
+            <div class="planet-ring" id="saturn-ring"></div>
+            <div id="planet"></div>
+            <div class="planet-locked-overlay" id="planet-lock-overlay">
+                <div class="lock-icon">🔒</div>
+                <div class="lock-text">Планета заблокирована</div>
+                <div class="lock-requirement" id="lock-requirement">Нужно 1,000 💎</div>
+            </div>
+        </div>
+
+        <div class="planet-nav right" id="planet-next" onclick="changePlanet(1)">▶</div>
+
+        <!-- Planet Dots -->
+        <div class="planet-indicators" id="planet-dots"></div>
+    </div>
+
+    <div id="bottom-panel">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('shop')">⚒️ Улучшения</button>
+            <button class="tab-btn" onclick="switchTab('pickaxes')">🪓 Кирки</button>
+            <button class="tab-btn" onclick="switchTab('diamonds')">💰 Алмазы</button>
+            <button class="tab-btn" onclick="switchTab('promo')">🎁 Промокод</button>
+            <button class="tab-btn" onclick="switchTab('profile')">👤 Профиль</button>
+        </div>
+
+        <!-- Shop Tab -->
+        <div id="tab-shop" class="tab-content active">
+            <div class="section-title">Космические улучшения</div>
+            <div style="font-size:11px; color:#888; margin-bottom:14px; text-align:center;">
+                Приносят доход автоматически каждую секунду ✨ (Макс. ур. 5)
+            </div>
+            <div class="shop-grid" id="shop-container"></div>
+        </div>
+
+        <!-- Pickaxes Tab -->
+        <div id="tab-pickaxes" class="tab-content">
+            <div class="section-title">🪓 Легендарные кирки</div>
+            <div style="font-size:11px; color:#888; margin-bottom:14px; text-align:center;">
+                Увеличивают доход от каждого клика! Чем редче — тем мощнее 🔥
+            </div>
+            <div class="shop-grid" id="pickaxe-container"></div>
+        </div>
+
+        <!-- Diamonds Shop Tab -->
+        <div id="tab-diamonds" class="tab-content">
+            <div class="section-title" style="color:var(--gold); border-bottom-color:rgba(255,215,0,0.4);">💰 Магазин Алмазов</div>
+            <div style="font-size:11px; color:#888; margin-bottom:16px; text-align:center;">
+                Покупай алмазы напрямую у разработчика
+            </div>
+
+            <div class="diamond-package" onclick="openTelegramModal('100,000 алмазов', '49 ₽')">
+                <div class="package-header">
+                    <div class="package-amount">100,000 💎</div>
+                </div>
+                <div class="package-price">49 <span class="package-rub">₽</span></div>
+                <div class="package-desc">🎁 Стартовый пакет для новичков</div>
+            </div>
+
+            <div class="diamond-package" onclick="openTelegramModal('500,000 алмазов', '89 ₽')">
+                <div class="package-header">
+                    <div class="package-amount">500,000 💎</div>
+                </div>
+                <div class="package-price">89 <span class="package-rub">₽</span></div>
+                <div class="package-desc">🔥 Выгодно! +25% бонус к количеству</div>
+            </div>
+
+            <div class="diamond-package" onclick="openTelegramModal('1,000,000 алмазов', '129 ₽')">
+                <div class="package-header">
+                    <div class="package-amount">1,000,000 💎</div>
+                    <div class="best-deal">🔥 BEST</div>
+                </div>
+                <div class="package-price">129 <span class="package-rub">₽</span></div>
+                <div class="package-desc">⭐ Максимальная выгода! +50% бонус</div>
+            </div>
+
+            <div style="margin-top:22px; padding:14px; background:rgba(255,215,0,0.12); border-radius:12px; font-size:11px; color:#aaa; border:1px dashed rgba(255,215,0,0.3);">
+                <strong style="color:var(--gold)">💡 Важно:</strong> Покупки обрабатываются вручную.
+                Напишите <strong>@artemchikdsgn</strong> в Telegram с указанием нужного пакета.
+            </div>
+        </div>
+
+        <!-- Promo Tab -->
+        <div id="tab-promo" class="tab-content">
+            <div class="section-title promo-title">🎁 Введите промокод</div>
+
+            <div class="promo-section">
+                <div class="promo-input-group">
+                    <input type="text" id="promo-input" class="promo-input" placeholder="Введите код..." maxlength="20" onkeypress="if(event.key==='Enter')activatePromo()">
+                    <button class="promo-btn" onclick="activatePromo()">Активировать</button>
+                </div>
+                <div id="promo-message" class="promo-message"></div>
+            </div>
+
+            <div class="promo-hint">
+                <strong style="color:var(--accent)">📢 Нужен код?</strong><br>
+                Для покупки уникальных промокодов или помощи в активации напишите:<br>
+                <a href="https://t.me/artemchikdsgn" target="_blank" style="font-size:14px; display:block; margin-top:5px;">@artemchikdsgn</a>
+            </div>
+
+            <div style="margin-top:18px; font-size:10px; color:#666; text-align:center; padding:10px; background:rgba(255,255,255,0.03); border-radius:10px;">
+                🔄 Промокоды обновляются еженедельно • Один код = одно использование
+            </div>
+        </div>
+
+        <!-- Profile Tab -->
+        <div id="tab-profile" class="tab-content">
+            <div class="profile-card">
+                <div class="profile-big-avatar">
+                    <span id="profile-avatar-icon">👨‍🚀</span>
+                    <div class="profile-fire" id="profile-fire-icon" style="display:none">🔥</div>
+                </div>
+                <h2 id="profile-name" style="margin:0; font-size:22px;">Пилот</h2>
+                <div style="color:var(--accent); font-size:14px; margin:8px 0 18px; font-weight:600;" id="profile-rank">Ранг: Новичок</div>
+
+                <!-- Level Progress -->
+                <div class="level-section">
+                    <div class="level-header">
+                        <span class="level-current">Уровень <strong id="profile-lvl">1</strong></span>
+                        <span class="level-next">До <strong id="next-level-name">2</strong>: <span id="progress-text">0/1,000</span> 💎</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="level-progress" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="stat-row">
+                    <span>🖱️ Всего кликов</span>
+                    <span class="stat-val" id="profile-clicks">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>💎 Баланс</span>
+                    <span class="stat-val" id="profile-balance" style="color:var(--gold)">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>⚡ Энергия</span>
+                    <span class="stat-val" id="profile-energy" style="color:var(--energy)">50,000</span>
+                </div>
+                <div class="stat-row">
+                    <span>🏆 Статус</span>
+                    <span class="stat-val" id="profile-status">Активен</span>
+                </div>
+
+                <div class="legend-hint">
+                    <strong>🌟 Легендарный статус:</strong><br>
+                    Достигни Плутона (5,000,000 очков), чтобы получить огонь славы и эксклюзивные награды!
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    /* === CONFIG & DATA === */
+    const PLANETS = [
+        { name: "Меркурий", min: 0, color: "radial-gradient(circle at 30% 30%, #b8b8b8, #4a4a4a)", glow: "rgba(184,184,184,0.3)" },
+        { name: "Венера", min: 1000, color: "radial-gradient(circle at 30% 30%, #f5d7a8, #c9a227)", glow: "rgba(245,215,168,0.3)" },
+        { name: "Земля", min: 5000, color: "radial-gradient(circle at 30% 30%, #5ab9ea, #1a5276)", glow: "rgba(90,185,234,0.4)" },
+        { name: "Марс", min: 15000, color: "radial-gradient(circle at 30% 30%, #ff7675, #8b0000)", glow: "rgba(255,118,117,0.4)" },
+        { name: "Юпитер", min: 50000, color: "radial-gradient(circle at 30% 30%, #e6b980, #7d5a3a)", glow: "rgba(230,185,128,0.35)" },
+        { name: "Сатурн", min: 150000, color: "radial-gradient(circle at 30% 30%, #f9e7b8, #b8956a)", glow: "rgba(249,231,184,0.4)", hasRing: true },
+        { name: "Уран", min: 500000, color: "radial-gradient(circle at 30% 30%, #a8e6ff, #4a90e2)", glow: "rgba(168,230,255,0.45)" },
+        { name: "Нептун", min: 1000000, color: "radial-gradient(circle at 30% 30%, #5b7fbd, #1a233a)", glow: "rgba(91,127,189,0.4)" },
+        { name: "ПЛУТОН", min: 5000000, color: "radial-gradient(circle at 30% 30%, #ffffff, #666666)", glow: "rgba(255,255,255,0.5)", isEndgame: true }
+    ];
+
+    // LEVEL MILESTONES based on MAX diamonds ever reached
+    const LEVEL_MILESTONES = [
+        { level: 1, min: 0 },
+        { level: 2, min: 1000 },
+        { level: 3, min: 5000 },
+        { level: 4, min: 15000 },
+        { level: 5, min: 50000 },
+        { level: 6, min: 150000 },
+        { level: 7, min: 500000 },
+        { level: 8, min: 1000000 },
+        { level: 9, min: 2500000 },
+        { level: 10, min: 5000000 }
+    ];
+
+    // REDUCED INCOME for balance
+    const UPGRADES = [
+        { id: 0, name: "Скафандр", cost: 50, income: 0.1, icon: "🦺" },
+        { id: 1, name: "Лазерный бур", cost: 250, income: 0.5, icon: "⚒️" },
+        { id: 2, name: "Ровер", cost: 1000, income: 2, icon: "🚙" },
+        { id: 3, name: "Космопорт", cost: 5000, income: 10, icon: "🚀" },
+        { id: 4, name: "Орбиталь", cost: 20000, income: 50, icon: "🛰️" },
+        { id: 5, name: "Терраформ", cost: 100000, income: 250, icon: "🌍" },
+        { id: 6, name: "Звездные врата", cost: 1000000, income: 1500, icon: "🌀" }
+    ];
+
+    const PICKAXES = [
+        { id: 0, name: "Каменная кирка", cost: 100, bonus: 0.5, icon: "🪨", rarity: "common" },
+        { id: 1, name: "Стальной шпатель", cost: 500, bonus: 1.5, icon: "🔧", rarity: "common" },
+        { id: 2, name: "Лунный коготь", cost: 2000, bonus: 4, icon: "🌙", rarity: "rare" },
+        { id: 3, name: "Небесный резак", cost: 8000, bonus: 10, icon: "⚡", rarity: "rare" },
+        { id: 4, name: "Звёздный бурав", cost: 35000, bonus: 25, icon: "✨", rarity: "epic" },
+        { id: 5, name: "Галактический клык", cost: 150000, bonus: 60, icon: "🌌", rarity: "epic" },
+        { id: 6, name: "Космический фантом", cost: 500000, bonus: 150, icon: "👻", rarity: "legendary" },
+        { id: 7, name: "Божественный разлом", cost: 2000000, bonus: 375, icon: "⚛️", rarity: "mythic" }
+    ];
+
+    // PROMO CODES GIVE DIAMONDS (SCORE) DIRECTLY
+    const PROMO_CODES = {
+        'CRYSTAL49_001': { score: 100000, used: false }, 'CRYSTAL49_002': { score: 100000, used: false },
+        'CRYSTAL49_003': { score: 100000, used: false }, 'CRYSTAL49_004': { score: 100000, used: false },
+        'CRYSTAL49_005': { score: 100000, used: false }, 'CRYSTAL49_006': { score: 100000, used: false },
+        'CRYSTAL49_007': { score: 100000, used: false }, 'CRYSTAL49_008': { score: 100000, used: false },
+        'CRYSTAL49_009': { score: 100000, used: false }, 'CRYSTAL49_010': { score: 100000, used: false },
+        'MEGA89_001': { score: 500000, used: false }, 'MEGA89_002': { score: 500000, used: false },
+        'MEGA89_003': { score: 500000, used: false }, 'MEGA89_004': { score: 500000, used: false },
+        'MEGA89_005': { score: 500000, used: false }, 'MEGA89_006': { score: 500000, used: false },
+        'MEGA89_007': { score: 500000, used: false }, 'MEGA89_008': { score: 500000, used: false },
+        'MEGA89_009': { score: 500000, used: false }, 'MEGA89_010': { score: 500000, used: false },
+        'LEGEND129_001': { score: 1000000, used: false }, 'LEGEND129_002': { score: 1000000, used: false },
+        'LEGEND129_003': { score: 1000000, used: false }, 'LEGEND129_004': { score: 1000000, used: false },
+        'LEGEND129_005': { score: 1000000, used: false }, 'LEGEND129_006': { score: 1000000, used: false },
+        'LEGEND129_007': { score: 1000000, used: false }, 'LEGEND129_008': { score: 1000000, used: false },
+        'LEGEND129_009': { score: 1000000, used: false }, 'LEGEND129_010': { score: 1000000, used: false },
+        'WELCOME2026': { score: 50000, energy: 10000, used: false },
+        'SOLARBOOST': { score: 25000, clickBoost: 2, duration: 300, used: false }
+    };
+
+    let game = {
+        score: 0,
+        maxScoreEver: 0,
+        clicks: 0,
+        name: "",
+        level: 1,
+        isLegend: false,
+        energy: 50000,
+        maxEnergy: 50000,
+        lastSaveTime: Date.now(),
+        currentPlanetIndex: 0,
+        upgrades: UPGRADES.map(u => ({...u, count: 0, cost: u.cost})),
+        pickaxes: PICKAXES.map(p => ({...p, owned: false})),
+        usedPromoCodes: []
+    };
+
+    /* === AUDIO === */
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(type) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'click') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(650, now);
+            osc.frequency.exponentialRampToValueAtTime(320, now + 0.08);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+            osc.start(); osc.stop(now + 0.08);
+        } else if (type === 'buy') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(420, now);
+            osc.frequency.linearRampToValueAtTime(950, now + 0.18);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.linearRampToValueAtTime(0, now + 0.18);
+            osc.start(); osc.stop(now + 0.18);
+        } else if (type === 'legend') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(320, now);
+            osc.frequency.setValueAtTime(640, now + 0.18);
+            osc.frequency.setValueAtTime(1100, now + 0.36);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.linearRampToValueAtTime(0, now + 0.9);
+            osc.start(); osc.stop(now + 0.9);
+        } else if (type === 'promo') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(780, now);
+            osc.frequency.setValueAtTime(1180, now + 0.12);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.linearRampToValueAtTime(0, now + 0.25);
+            osc.start(); osc.stop(now + 0.25);
+        } else if (type === 'planet') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(500, now);
+            osc.frequency.exponentialRampToValueAtTime(800, now + 0.15);
+            gain.gain.setValueAtTime(0.06, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+            osc.start(); osc.stop(now + 0.15);
+        }
+    }
+
+    /* === OFFLINE ENERGY === */
+    function calculateOfflineEnergy() {
+        const now = Date.now();
+        const offlineSec = (now - game.lastSaveTime) / 1000;
+        const regenRate = 50000 / 3600;
+        const recovered = Math.min(50000, offlineSec * regenRate);
+        game.energy = Math.min(game.maxEnergy, game.energy + recovered);
+        game.lastSaveTime = now;
+        document.getElementById('energy-display').innerText = Math.floor(game.energy).toLocaleString();
+    }
+
+    /* === LEVEL SYSTEM === */
+    function getCurrentLevel() {
+        for (let i = LEVEL_MILESTONES.length - 1; i >= 0; i--) {
+            if (game.maxScoreEver >= LEVEL_MILESTONES[i].min) return LEVEL_MILESTONES[i].level;
+        }
+        return 1;
+    }
+
+    function getNextLevelInfo() {
+        const current = getCurrentLevel();
+        const next = LEVEL_MILESTONES.find(m => m.level === current + 1);
+        return next ? { level: next.level, required: next.min } : null;
+    }
+
+    function getLevelProgress() {
+        const current = getCurrentLevel();
+        const currentMin = LEVEL_MILESTONES.find(m => m.level === current)?.min || 0;
+        const next = getNextLevelInfo();
+        if (!next) return 100;
+        const progress = (game.maxScoreEver - currentMin) / (next.required - currentMin) * 100;
+        return Math.min(100, Math.max(0, progress));
+    }
+
+    /* === PLANET SYSTEM === */
+    function isPlanetUnlocked(index) {
+        const planet = PLANETS[index];
+        return game.maxScoreEver >= planet.min;
+    }
+
+    function getPlanetUnlockRequirement(index) {
+        return PLANETS[index].min.toLocaleString() + ' 💎';
+    }
+
+    function renderPlanetDots() {
+        const container = document.getElementById('planet-dots');
+        container.innerHTML = '';
+        PLANETS.forEach((_, i) => {
+            const dot = document.createElement('div');
+            dot.className = 'planet-dot' + (i === game.currentPlanetIndex ? ' active' : '') + (isPlanetUnlocked(i) ? ' unlocked' : '');
+            dot.onclick = () => { if (isPlanetUnlocked(i)) goToPlanet(i); };
+            dot.title = PLANETS[i].name + (isPlanetUnlocked(i) ? '' : ' (заблокирована)');
+            container.appendChild(dot);
+        });
+    }
+
+    function updatePlanetVisuals() {
+        const planet = PLANETS[game.currentPlanetIndex];
+        const planetEl = document.getElementById('planet');
+        const ringEl = document.getElementById('saturn-ring');
+        const overlay = document.getElementById('planet-lock-overlay');
+        const lockReq = document.getElementById('lock-requirement');
+        const label = document.getElementById('planet-label');
+
+        // Update planet appearance
+        planetEl.style.background = planet.color;
+        planetEl.style.boxShadow = `inset -25px -25px 60px rgba(0,0,0,0.9), 0 0 40px rgba(255,255,255,0.15), 0 0 80px ${planet.glow}`;
+        ringEl.style.display = planet.hasRing ? 'block' : 'none';
+        label.innerText = planet.name;
+
+        // Locked state
+        const unlocked = isPlanetUnlocked(game.currentPlanetIndex);
+        if (unlocked) {
+            overlay.classList.remove('active');
+            document.getElementById('planet-wrapper').style.cursor = 'pointer';
+        } else {
+            overlay.classList.add('active');
+            lockReq.innerText = 'Нужно ' + getPlanetUnlockRequirement(game.currentPlanetIndex);
+            document.getElementById('planet-wrapper').style.cursor = 'not-allowed';
+        }
+
+        // Update nav buttons
+        document.getElementById('planet-prev').classList.toggle('disabled', game.currentPlanetIndex === 0);
+        document.getElementById('planet-next').classList.toggle('disabled', game.currentPlanetIndex === PLANETS.length - 1);
+
+        renderPlanetDots();
+    }
+
+    function changePlanet(direction) {
+        const newIndex = game.currentPlanetIndex + direction;
+        if (newIndex < 0 || newIndex >= PLANETS.length) return;
+        if (!isPlanetUnlocked(newIndex)) {
+            // Show hint
+            const overlay = document.getElementById('planet-lock-overlay');
+            overlay.classList.add('active');
+            setTimeout(() => overlay.classList.remove('active'), 2000);
+            return;
+        }
+        goToPlanet(newIndex);
+    }
+
+    function goToPlanet(index) {
+        if (index === game.currentPlanetIndex) return;
+        const wrapper = document.getElementById('planet-wrapper');
+        wrapper.classList.remove('slide-left', 'slide-right');
+        wrapper.classList.add(index > game.currentPlanetIndex ? 'slide-right' : 'slide-left');
+
+        setTimeout(() => {
+            game.currentPlanetIndex = index;
+            updatePlanetVisuals();
+            playSound('planet');
+        }, 200);
+
+        setTimeout(() => wrapper.classList.remove('slide-left', 'slide-right'), 400);
+    }
+
+    /* === CORE GAME === */
+    function init() {
+        loadGame();
+        calculateOfflineEnergy();
+
+        if (!game.name) {
+            document.getElementById('name-modal').style.display = 'flex';
+        } else {
+            updateProfileUI();
+        }
+
+        // Start at first unlocked planet
+        for (let i = PLANETS.length - 1; i >= 0; i--) {
+            if (isPlanetUnlocked(i)) { game.currentPlanetIndex = i; break; }
+        }
+
+        renderShop();
+        renderPickaxes();
+        updatePlanetVisuals();
+        updateGameVisuals();
+
+        // Auto-save every 5 seconds
+        setInterval(saveGame, 5000);
+
+        setInterval(() => {
+            const income = getIncome();
+            if (income > 0) { addScore(income / 10); checkLegendStatus(); }
+            saveGame();
+        }, 100);
+    }
+
+    function saveName() {
+        const input = document.getElementById('username-input');
+        if (input.value.trim()) {
+            game.name = input.value.trim();
+            document.getElementById('name-modal').style.display = 'none';
+            updateProfileUI();
+            saveGame();
+        }
+    }
+
+    function closeNameModal() { document.getElementById('name-modal').style.display = 'none'; }
+
+    function getIncome() {
+        return game.upgrades.reduce((sum, u) => sum + u.income * u.count, 0);
+    }
+
+    function getClickPower() {
+        const base = 1 + Math.floor(game.level * 0.08);
+        const pickaxeBonus = game.pickaxes.filter(p => p.owned).reduce((sum, p) => sum + p.bonus, 0);
+        return base + Math.floor(pickaxeBonus);
+    }
+
+    function addScore(amount) {
+        game.score += amount;
+        if (game.score > game.maxScoreEver) {
+            game.maxScoreEver = game.score;
+            const newLevel = getCurrentLevel();
+            if (newLevel > game.level) {
+                game.level = newLevel;
+                game.energy = Math.min(game.maxEnergy, game.energy + 3000);
+            }
+        }
+        updateGameVisuals();
+    }
+
+    // Обработчик клика по планете (исправленный)
+    function handlePlanetClick(e) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const planet = PLANETS[game.currentPlanetIndex];
+        if (!isPlanetUnlocked(game.currentPlanetIndex)) {
+            showFloatingText(e, "🔒 Заблокировано", "#e74c3c");
+            return;
+        }
+        if (game.energy < 1) {
+            showFloatingText(e, "⚡ Нет энергии!", "#e74c3c");
+            const el = document.getElementById('energy-display');
+            el.classList.add('energy-low');
+            setTimeout(() => el.classList.remove('energy-low'), 400);
+            return;
+        }
+
+        game.energy = Math.max(0, game.energy - 1);
+        const power = getClickPower();
+        addScore(power);
+        game.clicks++;
+        checkLevelUp();
+        checkLegendStatus();
+        playSound('click');
+
+        showFloatingText(e, `+${power}`, "#fff");
+        document.getElementById('energy-display').innerText = Math.floor(game.energy).toLocaleString();
+
+        const wrapper = document.getElementById('planet-wrapper');
+        wrapper.style.transform = 'scale(0.94)';
+        setTimeout(() => wrapper.style.transform = 'scale(1)', 60);
+    }
+
+    function showFloatingText(e, text, color) {
+        let x, y;
+        if (e && e.clientX) {
+            x = e.clientX;
+            y = e.clientY;
+        } else {
+            const rect = document.getElementById('planet-wrapper').getBoundingClientRect();
+            x = rect.left + rect.width/2;
+            y = rect.top + rect.height/2;
+        }
+
+        const el = document.createElement('div');
+        el.className = 'floating-text';
+        el.innerText = text;
+        el.style.left = (x - 15 + Math.random()*30 - 15) + 'px';
+        el.style.top = (y - 25) + 'px';
+        el.style.color = color;
+        el.style.textShadow = `0 0 12px ${color}`;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 800);
+    }
+
+    function checkLevelUp() {
+        const newLevel = getCurrentLevel();
+        if (newLevel > game.level) {
+            game.level = newLevel;
+            updateProfileUI();
+        }
+    }
+
+    function checkLegendStatus() {
+        const current = PLANETS.slice().reverse().find(p => game.score >= p.min);
+        if (current?.isEndgame && !game.isLegend) {
+            game.isLegend = true;
+            playSound('legend');
+            setTimeout(() => alert("🎉 ПОЗДРАВЛЯЕМ! Вы достигли Плутона! Статус 🔥 ЛЕГЕНДА 🔥 получен!"), 100);
+            updateProfileUI();
+        }
+    }
+
+    /* === SHOP (MAX LEVEL 5) === */
+    function buyUpgrade(index) {
+        const u = game.upgrades[index];
+
+        // CHECK MAX LEVEL
+        if (u.count >= 5) {
+            return; // Cannot buy more
+        }
+
+        if (game.score >= u.cost) {
+            game.score -= u.cost;
+            u.count++;
+            // Don't increase cost if max level reached (optional, but good practice)
+            if (u.count < 5) {
+                u.cost = Math.floor(u.cost * 1.23);
+            }
+            playSound('buy');
+            renderShop();
+            updateGameVisuals();
+            saveGame();
+        }
+    }
+
+    function buyPickaxe(index) {
+        const p = game.pickaxes[index];
+        if (p.owned || game.score < p.cost) return;
+        game.score -= p.cost;
+        p.owned = true;
+        playSound('buy');
+        renderPickaxes();
+        updateGameVisuals();
+        saveGame();
+        showFloatingText({clientX: innerWidth/2, clientY: innerHeight/2}, `🪓 ${p.name}!`, "#9b59b6");
+    }
+
+    /* === PROMO (GIVES DIAMONDS) === */
+    function activatePromo() {
+        const input = document.getElementById('promo-input');
+        const code = input.value.trim().toUpperCase();
+        const msg = document.getElementById('promo-message');
+
+        if (!code) { showMessage(msg, "Введите код!", "error"); return; }
+        if (game.usedPromoCodes.includes(code)) { showMessage(msg, "Код уже использован!", "error"); return; }
+
+        const promo = PROMO_CODES[code];
+        if (!promo) { showMessage(msg, "Неверный код. Пишите @artemchikdsgn", "error"); return; }
+
+        // Добавляем АЛМАЗЫ (SCORE) напрямую на баланс
+        if (promo.score) {
+            game.score += promo.score;
+            // Обновляем maxScoreEver если промокод дал много
+            if (game.score > game.maxScoreEver) game.maxScoreEver = game.score;
+
+            // Визуальный эффект получения алмазов
+            showFloatingText({clientX: innerWidth/2, clientY: innerHeight/2}, `+${promo.score} 💎`, "#ffd700");
+        }
+        // Добавляем энергию
+        if (promo.energy) {
+            game.energy = Math.min(game.maxEnergy, game.energy + promo.energy);
+        }
+
+        game.usedPromoCodes.push(code);
+        promo.used = true;
+        playSound('promo');
+
+        // Показываем сообщение об успехе
+        const scoreText = promo.score ? `+${promo.score} 💎` : '';
+        const energyText = promo.energy ? `+${promo.energy} ⚡` : '';
+        showMessage(msg, `✅ Активировано! ${scoreText} ${energyText}`, "success");
+
+        input.value = '';
+
+        // Обновляем интерфейс НЕМЕДЛЕННО
+        updateGameVisuals();
+        updateProfileUI();
+        saveGame();
+    }
+
+    function showMessage(el, text, type) {
+        el.className = `promo-message promo-${type}`;
+        el.innerText = text;
+        el.style.display = 'block';
+        setTimeout(() => el.style.display = 'none', 4000);
+    }
+
+    /* === TELEGRAM === */
+    function openTelegramModal(name, price) {
+        document.getElementById('tg-package-name').innerText = name;
+        document.getElementById('tg-package-price').innerText = `Цена: ${price}`;
+        document.getElementById('telegram-modal').style.display = 'flex';
+    }
+    function closeTelegramModal() { document.getElementById('telegram-modal').style.display = 'none'; }
+
+    /* === UI === */
+    function updateGameVisuals() {
+        document.getElementById('score-display').innerText = Math.floor(game.score).toLocaleString();
+
+        game.upgrades.forEach((u, i) => {
+            const btn = document.getElementById(`shop-btn-${i}`);
+            if (btn) {
+                // Check if max level
+                const isMax = u.count >= 5;
+
+                if (isMax) {
+                    btn.classList.add('max-level');
+                    btn.classList.add('locked');
+                    btn.querySelector('.card-cost').innerText = 'MAX LEVEL';
+                    btn.querySelector('.card-level').innerText = `Ур: ${u.count} / 5`;
+                } else {
+                    btn.classList.remove('max-level');
+                    btn.classList.toggle('locked', game.score < u.cost);
+                    btn.querySelector('.card-cost').innerText = u.cost.toLocaleString() + ' 💎';
+                    btn.querySelector('.card-level').innerText = `Ур: ${u.count} / 5`;
+                }
+            }
+        });
+
+        game.pickaxes.forEach((p, i) => {
+            const btn = document.getElementById(`pickaxe-btn-${i}`);
+            if (btn) {
+                btn.classList.toggle('locked', p.owned || game.score < p.cost);
+                btn.querySelector('.card-cost').innerText = p.owned ? '✓ Получено' : p.cost.toLocaleString() + ' 💎';
+            }
+        });
+
+        updateProfileUI();
+    }
+
+    function updateProfileUI() {
+        document.getElementById('header-name').innerText = game.name;
+        document.getElementById('header-lvl').innerText = game.level;
+        document.getElementById('profile-name').innerText = game.name;
+        document.getElementById('profile-lvl').innerText = game.level;
+        document.getElementById('profile-clicks').innerText = game.clicks.toLocaleString();
+        // Обновляем баланс в профиле
+        document.getElementById('profile-balance').innerText = Math.floor(game.score).toLocaleString();
+        document.getElementById('profile-energy').innerText = Math.floor(game.energy).toLocaleString();
+
+        // Level progress
+        const next = getNextLevelInfo();
+        if (next) {
+            document.getElementById('next-level-name').innerText = next.level;
+            document.getElementById('progress-text').innerText = `${game.maxScoreEver.toLocaleString()}/${next.required.toLocaleString()}`;
+            document.getElementById('level-progress').style.width = getLevelProgress() + '%';
+        } else {
+            document.getElementById('next-level-name').innerText = 'MAX';
+            document.getElementById('progress-text').innerText = '✓';
+            document.getElementById('level-progress').style.width = '100%';
+        }
+
+        // Legend status
+        const fireH = document.getElementById('header-fire'), fireP = document.getElementById('profile-fire-icon');
+        const status = document.getElementById('profile-status'), rankH = document.getElementById('header-rank'), rankP = document.getElementById('profile-rank');
+
+        if (game.isLegend) {
+            fireH.style.display = fireP.style.display = 'block';
+            status.innerText = '🔥 В ОГНЕ'; status.style.color = 'var(--fire)';
+            rankH.innerText = 'ЛЕГЕНДА'; rankH.style.color = 'var(--fire)';
+            rankP.innerText = 'Ранг: 🔥 ЛЕГЕНДА СОЛНЕЧНОЙ СИСТЕМЫ'; rankP.style.color = 'var(--fire)';
+        } else {
+            fireH.style.display = fireP.style.display = 'none';
+            status.innerText = 'Активен'; status.style.color = '#666';
+            rankH.innerText = 'Пилот'; rankH.style.color = 'var(--text-sec)';
+            rankP.innerText = 'Ранг: Пилот'; rankP.style.color = 'var(--accent)';
+        }
+    }
+
+    function renderShop() {
+        const c = document.getElementById('shop-container'); c.innerHTML = '';
+        game.upgrades.forEach((u, i) => {
+            const d = document.createElement('div');
+            const isMax = u.count >= 5;
+            d.className = `upgrade-card ${game.score < u.cost || isMax ? 'locked' : ''} ${isMax ? 'max-level' : ''}`;
+            d.id = `shop-btn-${i}`;
+            d.onclick = () => !isMax && buyUpgrade(i);
+            d.innerHTML = `
+                <span class="card-icon">${u.icon}</span>
+                <span class="card-name">${u.name}</span>
+                <span class="card-cost">${isMax ? 'MAX LEVEL' : u.cost.toLocaleString() + ' 💎'}</span>
+                <span class="card-level">Ур: ${u.count} / 5</span>
+                <span class="card-bonus">+${u.income}/сек</span>
+            `;
+            c.appendChild(d);
+        });
+    }
+
+    function renderPickaxes() {
+        const c = document.getElementById('pickaxe-container'); c.innerHTML = '';
+        game.pickaxes.forEach((p, i) => {
+            const d = document.createElement('div');
+            d.className = `pickaxe-card rarity-${p.rarity} ${p.owned || game.score < p.cost ? 'locked' : ''}`;
+            d.id = `pickaxe-btn-${i}`; d.onclick = () => !p.owned && buyPickaxe(i);
+            d.innerHTML = `
+                <span class="rarity-badge">${p.rarity}</span>
+                <span class="card-icon">${p.icon}</span>
+                <span class="card-name">${p.name}</span>
+                <span class="card-cost">${p.owned ? '✓ Получено' : p.cost.toLocaleString() + ' 💎'}</span>
+                <span class="card-bonus">+${p.bonus} к клику</span>
+            `;
+            c.appendChild(d);
+        });
+    }
+
+    function switchTab(name) {
+        document.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(e => e.classList.remove('active'));
+        document.getElementById(`tab-${name}`).classList.add('active');
+        const btns = document.querySelectorAll('.tab-btn');
+        ['shop','pickaxes','diamonds','promo','profile'].forEach((t, i) => {
+            if (t === name) btns[i]?.classList.add('active');
+        });
+        if (name === 'pickaxes') renderPickaxes();
+        if (name === 'profile') updateProfileUI();
+    }
+
+    /* === SAVE SYSTEM (LOCALSTORAGE) === */
+    function saveGame() {
+        game.lastSaveTime = Date.now();
+        const saveData = {
+            score: game.score,
+            maxScoreEver: game.maxScoreEver,
+            clicks: game.clicks,
+            name: game.name,
+            level: game.level,
+            isLegend: game.isLegend,
+            energy: game.energy,
+            maxEnergy: game.maxEnergy,
+            lastSaveTime: game.lastSaveTime,
+            currentPlanetIndex: game.currentPlanetIndex,
+            upgrades: game.upgrades.map(u => ({count: u.count, cost: u.cost})),
+            pickaxes: game.pickaxes.map(p => ({owned: p.owned})),
+            usedPromoCodes: game.usedPromoCodes
+        };
+        localStorage.setItem('solarClickerSave_v9', JSON.stringify(saveData));
+    }
+
+    function loadGame() {
+        const s = localStorage.getItem('solarClickerSave_v9');
+        if (!s) return;
+        try {
+            const p = JSON.parse(s);
+            game.score = p.score || 0;
+            game.maxScoreEver = p.maxScoreEver || p.score || 0;
+            game.clicks = p.clicks || 0;
+            game.name = p.name || "";
+            game.level = p.level || 1;
+            game.isLegend = p.isLegend || false;
+            game.energy = p.energy ?? 50000;
+            game.maxEnergy = p.maxEnergy || 50000;
+            game.lastSaveTime = p.lastSaveTime || Date.now();
+            game.currentPlanetIndex = p.currentPlanetIndex || 0;
+            game.usedPromoCodes = p.usedPromoCodes || [];
+
+            if (p.upgrades) p.upgrades.forEach((u,i) => {
+                if(game.upgrades[i]) {
+                    game.upgrades[i].count = u.count;
+                    game.upgrades[i].cost = u.cost;
+                }
+            });
+            if (p.pickaxes) p.pickaxes.forEach((p,i) => {
+                if(game.pickaxes[i]) game.pickaxes[i].owned = p.owned;
+            });
+        } catch(e) { console.error("Load error:", e); }
+    }
+
+    // Event listeners
+    document.getElementById('name-modal').onclick = e => { if(e.target.id==='name-modal') document.getElementById('name-modal').style.display='none'; };
+    document.getElementById('telegram-modal').onclick = e => { if(e.target.id==='telegram-modal') closeTelegramModal(); };
+
+    // Save on close/minimize
+    window.addEventListener('beforeunload', saveGame);
+    document.addEventListener('visibilitychange', () => { if(document.visibilityState==='hidden') saveGame(); });
+
+    // Keyboard navigation for planets
+    document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        if (e.key === 'ArrowLeft') changePlanet(-1);
+        if (e.key === 'ArrowRight') changePlanet(1);
+    });
+
+    init();
+</script>
+</body>
+</html>
